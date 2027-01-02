@@ -1,0 +1,13 @@
+@layer app {
+/* The player's gold lies bottom middle, beside their piles, with its count by it. Cards spread over it, as they would on a table. */
+.purse-pile { --coin: clamp(34px, 5.4dvh, 52px); position: relative; z-index: 0; margin-left: auto; display: flex; align-items: center; gap: 1rem; pointer-events: none; animation: screenAppear var(--arrive) backwards }
+.purse-coins { position: relative; display: block; width: calc(var(--coin) * 4.7); height: calc(var(--coin) * 3.1) }
+.purse-coin { position: absolute; left: 0; top: calc(var(--coin) * 1.35); width: var(--coin); height: var(--coin); translate: calc(var(--x) * var(--coin)) calc(var(--y) * var(--coin)); animation: coinLaid 180ms var(--ease-out) backwards }
+@keyframes coinLaid { from { opacity: 0; transform: translateY(-12px) } }
+/* The sheet holds the coin at 24 headings across and 13 tilts down. */
+.purse-coin > b { position: absolute; inset: -8%; background: var(--coins) calc(var(--col) / 23 * 100%) calc(var(--row) / 12 * 100%) / 2400% 1300%; transition: transform 200ms cubic-bezier(0.2, 1.3, 0.4, 1) calc(var(--n) * 12ms) }
+.purse-coin.is-back > b { filter: brightness(0.7) }
+.purse-coin[data-drawn] > b { transform: translate(8%, -46%) rotate(-5deg) }
+.purse-sum { min-width: 2.2em; font-size: min(2.6rem, 2.9vw) }
+.purse-sum .shop-gold { font-size: 1em; line-height: 1; text-shadow: 0 2px 10px rgb(0 0 0 / 0.6) }
+}

@@ -10,7 +10,7 @@ const cutouts = ['375x812', '812x375', '744x1133'];
 // Which scenes show each component, to suggest when none are named. Shared styles,
 // game rules, new files and incomplete Git history all get every scene.
 const routes = [
-  ['ShopPanel.tsx ShopBoss.tsx shop.css', 'shop shop_few bench first_shop crate crate_long'],
+  ['ShopPanel.tsx ShopBoss.tsx PursePile.tsx purse-pile.css shop.css', 'shop shop_few bench first_shop crate crate_long'],
   ['CrateRoom.tsx crate-room.css', 'crate crate_long'],
   ['OpeningRoom.tsx opening.css', 'opening opening_two setup_first'],
   ['KeeperPainting.tsx keepers.css', 'shop first_shop opening'],

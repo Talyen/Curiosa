@@ -1,6 +1,6 @@
 import { Undo2 } from 'lucide-react';
 import { createPortal } from 'react-dom';
-import { type CSSProperties, type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type CSSProperties, type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { sfx } from '../audio';
 import { isKey } from '../bindings';
 import { topDialog } from '../dialogs';
@@ -25,6 +25,7 @@ import { ReagentArt } from './ReagentArt';
 import { ReagentBench } from './ReagentBench';
 import { Satchel } from './Satchel';
 import { extractGlossary } from './RichEffectText';
+import { PILE_ROOM, PursePile } from './PursePile';
 import { ShopBoss } from './ShopBoss';
 import { Tooltip } from './Tooltip';
 import { CrateArt } from './ShopArt';
@@ -130,7 +131,7 @@ function Offer({ title, rule, label, className, style, price, sold, short, finis
     <Tooltip triggerMode={told ? 'long-press' : 'tap'} preferred="top" disabled={sold || (told && !shows && !extractGlossary(rule).length)}
       content={told ? <TooltipText title={title}><Meanings rule={rule} />{shows}</TooltipText> : <TooltipText title={title} rule={rule}>{shows}</TooltipText>}>
       <button type="button" className={`shop-offer ${className}`} style={style} aria-label={label}
-        disabled={sold} aria-disabled={short || undefined} data-short={short || undefined} data-to={to} data-finish={finish} onClick={onBuy}>
+        disabled={sold} aria-disabled={short || undefined} data-short={short || undefined} data-to={to} data-cost={price?.replace(/\D/g, '')} data-finish={finish} onClick={onBuy}>
         {children}
         {finish && <span className="find-ripple" aria-hidden="true"><i /></span>}
         {price && <span className="offer-price">{price}</span>}
@@ -138,6 +139,12 @@ function Offer({ title, rule, label, className, style, price, sold, short, finis
     </Tooltip>
   );
 }
+
+const watchRoom = (changed: () => void) => {
+  const query = window.matchMedia(PILE_ROOM);
+  query.addEventListener('change', changed);
+  return () => query.removeEventListener('change', changed);
+};
 
 const crateName = (crate: Crate | null) =>
   crate?.kind === 'apothecary' ? 'Apothecary Crate' : crate?.kind === 'tome' ? 'Tome Crate' : 'Sealed Crate';
@@ -249,6 +256,8 @@ export function ShopPanel({
   useClaimedTouch(shop, '.shop-offer, .satchel-slot, [data-curio]');
   const drag = useShopDrag(shop, [gold, relics, satchel, shopRelics, shrineOffers, apothecary, specimen, crate]);
   const opener = useRef<HTMLButtonElement | null>(null);
+  const [pileSeat, setPileSeat] = useState<HTMLElement | null>(null);
+  const roomy = useSyncExternalStore(watchRoom, () => window.matchMedia(PILE_ROOM).matches);
   const boss = next?.isBoss ? next : null;
   const carried = typeof open === 'number' ? satchel[open] : undefined;
   const using = carried && REAGENTS[carried];
@@ -610,7 +619,7 @@ export function ShopPanel({
       <Settle host={shop} over=".shop-detail" brought=".satchel-slot:not(.is-free)" things=".satchel, .satchel-slot, .sell-tag, .shop-detail, .shop-next, .shop-reroll" />
       <header className="shop-header">
         <h1 className="sr-only" id="shop-title">{crateOpen ? crateLabel : 'Curio Shop'}</h1>
-        <Purse gold={gold} bounty={bounty} seat={purseSeat} pace={speedScale} purse={purse} />
+        <Purse gold={gold} bounty={bounty} seat={pileSeat ?? purseSeat} pace={speedScale} purse={purse} />
         {undoSeat && createPortal(
           <Tooltip variant="compact" preferred="bottom" omitAriaDescription disabled={!canUndo} content="Undo (Z)">
             <button type="button" className="table-util-btn is-undo" data-undo disabled={!canUndo} onClick={() => {
@@ -704,7 +713,7 @@ export function ShopPanel({
       {/* The shopkeeper's own tag asks for other goods. It hangs in one place whatever is for sale. */}
       <div className="shop-keeper">
         <div className="shop-reroll-seat">
-          <button type="button" className="shop-reroll" aria-label={`Reroll, $${rerollCost}`}
+          <button type="button" className="shop-reroll" data-cost={rerollCost} aria-label={`Reroll, $${rerollCost}`}
             aria-disabled={gold < rerollCost || undefined} onClick={(event) => {
               if (gold < rerollCost) return refuse(event.currentTarget);
               shut();
@@ -761,6 +770,7 @@ export function ShopPanel({
           foot={(id, slot) => <SellTag name={REAGENTS[id].name} price={jarPrice(slot)}
             onSell={(event) => sell(event, '.satchel-slot > *', () => onSellReagent(slot))} />}
         />
+        {roomy && <PursePile gold={gold} seat={setPileSeat} />}
       </div>
 
       <button type="button" className="shop-next" disabled={crateOpen} onClick={onNextEncounter}>
