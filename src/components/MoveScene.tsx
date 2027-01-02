@@ -45,7 +45,7 @@ function Small({ card }: { card: Shown }) {
   const { ailment, threat, rooted, ...face } = card;
   const effect = effectOf({ ...face, id: face.uid }, { ailment, threat, rooted });
   return (
-    <span className={`p-card is-deck-preview ${card.rank >= 11 ? 'is-face' : ''}`} style={elementVars(card)}>
+    <span className={`p-card is-deck-preview ${card.rank >= 11 ? 'is-face' : ''} ${ailment === 'burning' ? 'is-burning' : ''}`} style={elementVars(card)}>
       <CardFace card={face} preview />
       {effect && <CardEffect effect={effect} ailment={ailment} />}
     </span>

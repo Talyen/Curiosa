@@ -46,11 +46,11 @@
 .ash-drift > img { position: absolute; top: 0; left: 0; width: 100%; height: auto; animation: ashRises 9s linear infinite }
 @keyframes ashRises { to { transform: translateY(-50%) } }
 /* The paper really is gone, so the card's shadow and the light of being chosen follow what is left. */
-.p-card:has(> .card-effect.is-burning) { background: none; box-shadow: none; filter: drop-shadow(0 5px 7px rgb(0 0 0 / 0.45)) }
-.p-card:has(> .card-effect.is-burning) > :not(.card-effect), .burnt.is-away::after { mask: url("../assets/effects/burnt-mask.webp") 0 0 / 100% 100% no-repeat }
-.p-card.is-selected:has(> .card-effect.is-burning) { --lit: var(--select); filter: drop-shadow(0 0 1px var(--lit)) drop-shadow(0 0 1.5px var(--lit)) drop-shadow(0 0 7px var(--lit)) }
-.p-card.is-selected.is-scores:has(> .card-effect.is-burning) { --lit: var(--gold-pale) }
-.p-card.is-selected.is-scores.meets-strikes:has(> .card-effect.is-burning) { --lit: var(--el-color) }
+.p-card.p-card.is-burning { background: none; box-shadow: none; filter: drop-shadow(0 5px 7px rgb(0 0 0 / 0.45)) }
+.p-card.is-burning > :is(.p-card-front, .card-mark, .card-pin), .burnt.is-away::after { mask: url("../assets/effects/burnt-mask.webp") 0 0 / 100% 100% no-repeat }
+.p-card.is-selected.is-burning { --lit: var(--select); filter: drop-shadow(0 0 1px var(--lit)) drop-shadow(0 0 1.5px var(--lit)) drop-shadow(0 0 7px var(--lit)) }
+.p-card.is-selected.is-scores.is-burning { --lit: var(--gold-pale) }
+.p-card.is-selected.is-scores.meets-strikes.is-burning { --lit: var(--el-color) }
 
 /* Locked, by ice or by iron. */
 .ice-grown { transform-origin: 50% 100%; animation: iceGrows calc(520ms * var(--game-speed, 1)) var(--ease-out) backwards }
