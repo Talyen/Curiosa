@@ -92,7 +92,7 @@ Each normal enemy has one ability of its own. They live in `THREATS` (`src/game/
 
 **One of each.** A normal enemy has one ability, one Weakness and one resistance, and nothing else, whatever the Omen or the act. A boss has its move and its trait. The owner asked for this in December 2026, to keep fights readable.
 
-**How they run:** An ability is already at work when the fight opens and acts again after each Play. Breaking a stage ends it. Scoring its element stops that Play's move and clears what it did. From Act II these enemies have 2 stages in either normal place. Abilities are in every run, including the first, and a run's first fight never picks an enemy that needs a Curio.
+**How they run:** An ability is already at work when the fight opens and acts again after each Play. Breaking a stage ends it. Scoring its element stops that Play's move and clears what it did. Abilities are in every run, including the first, and a run's first fight never picks an enemy that needs a Curio.
 
 ### Boss traits
 

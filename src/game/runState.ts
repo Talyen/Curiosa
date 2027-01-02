@@ -285,7 +285,10 @@ export const interestFor = (gold: number) => Math.min(MAX_INTEREST, Math.max(0, 
 export const rulesOf = (run: RunState) =>
   runRules(run.deck, run.challenge, run.extraCurioSlots ?? 0);
 /** Whether resisted cards will cost twice as much against the opponents a shop looks ahead to. */
-export const bitterAhead = (run: RunState) => run.omen >= 5;
+export const bitterAhead = (run: RunState) => {
+  const next = run.encounters[run.encounterIndex + 1];
+  return Boolean(next && fightRules(next, run.deck, run.omen, run.challenge).bitterResistance);
+};
 export const fightRulesOf = (run: RunState) =>
   fightRules(enemyOf(run), run.deck, run.omen, run.challenge, {
     relics: run.relics.filter((r) => !names(silenced(run), r.id)),

@@ -227,7 +227,7 @@ export const fitStages = (enemy: Enemy, plays: number): Enemy =>
 const lateBoss = (enemy: Enemy) => enemy.isBoss && enemy.act >= 1;
 /** Turned Coin, the third: it comes to resist the element that broke it. */
 export const coinTurned = (enemy: Enemy, omen: number) => omen >= 3 && lateBoss(enemy);
-/** Blood Moon, the fourth: staggering it gives nothing and holds nothing up. */
+/** Blood Moon, the fourth: staggering it holds nothing up. */
 export const bloodMoon = (enemy: Enemy, omen: number) => omen >= 4 && lateBoss(enemy);
 
 /** A boss of act III has its eye on two cards, and its rules say so. */

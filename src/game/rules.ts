@@ -10,11 +10,11 @@ export interface OmenDef {
 
 /** Difficulty levels. Each adds its rule to all those below it. */
 export const OMENS: OmenDef[] = [
-  { level: 1, name: 'Guttering Candle', rule: 'From Act II, Bosses allow 1 fewer {k:Discard}' },
+  { level: 1, name: 'Guttering Candle', rule: 'From Act II, Bosses hold 1 {k:Discard} until your last Play' },
   { level: 2, name: 'Doubled Shadow', rule: 'A hand never Staggers a normal enemy more than once' },
   { level: 3, name: 'Turned Coin', rule: 'From Act II, a Staggered Boss {k:Resists} the element that broke it' },
-  { level: 4, name: 'Blood Moon', rule: 'From Act II, Staggering a Boss gives no {k:Discard} and delays no move' },
-  { level: 5, name: 'Bitter Tide', rule: 'Each {k:Resisted} card takes 50% off, not 25%' },
+  { level: 4, name: 'Blood Moon', rule: 'From Act II, Staggering a Boss delays no move' },
+  { level: 5, name: 'Bitter Tide', rule: 'From Act II, each {k:Resisted} card takes 50% off, not 25%' },
   { level: 6, name: 'Iron Binding', rule: 'Some shop Curios are {k:Bound} and cannot be sold' },
 ];
 
@@ -37,8 +37,10 @@ export interface FightRuleModifiers {
   discardPenalty?: number;
 }
 
+/** Guttering Candle, the first: the boss holds a Discard, and gives it back for the last play. */
+export const candleHolds = (enemy: Enemy, omen: number) => enemy.isBoss && enemy.act >= 1 && omen >= 1;
 /** Discards a boss takes before its fight begins. */
-const bossDiscardCost = (enemy: Enemy, omen: number) => (enemy.isBoss ? 1 + Number(enemy.act >= 1 && omen >= 1) : 0);
+const bossDiscardCost = (enemy: Enemy, omen: number) => (enemy.isBoss ? 1 + Number(candleHolds(enemy, omen)) : 0);
 
 /** Why a boss's Discard coins start short. */
 export const bossRule = (enemy: Enemy, omen = 0) => `You start with ${bossDiscardCost(enemy, omen)} fewer Discard${bossDiscardCost(enemy, omen) === 1 ? '' : 's'}`;
@@ -62,7 +64,7 @@ export function fightRules(
       (mods.relics?.some((r) => r.id === 'alchemist-flask') ? (mods.discardsLeft ?? discards) : 0) +
       (mods.handSizeMod ?? 0)
   );
-  return { plays: Math.max(1, plays), discards, handSize, bitterResistance: omen >= 5 };
+  return { plays: Math.max(1, plays), discards, handSize, bitterResistance: enemy.act >= 1 && omen >= 5 };
 }
 
 export interface RunRules {

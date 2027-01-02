@@ -1010,7 +1010,6 @@ export function App() {
                 parried={Boolean(preview && beatsDuel(run, selectedCards, preview))}
                 marked={targetsOf(run)}
                 mending={combat.casting ? 0 : mendAhead(run, selectedIds, scoringOf(run, selectedCards, preview))}
-                omen={run.omen}
                 onInspect={() => openSheet({ kind: 'enemyInspect' })}
               />
             }

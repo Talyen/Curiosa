@@ -19,7 +19,7 @@ A standard run has **three acts** (9 fights, roughly 25 to 35 minutes): two norm
 
 Health alone makes fights feel identical. Three layers force the player to adapt:
 
-- **Stages and phases:** The player only ever sees one word for breaking either, **Stagger**, because “stage” and “phase” describe our rules and not what happens to the opponent. An act's second enemy splits its health into notched stages (2 stages from Act II), and so does a normal enemy with [an ability](Enemies.md#abilities) in either place. From Omen II, and in All In, every normal enemy has 2 stages from the first fight. Bosses fight across separate health bars that flip into an awakened phase on break (2 phases in Act I, 3 after). Half of the damage left over from the hand that breaks one carries into the next, which always keeps at least a tenth of itself, so one hand never breaks two and every phase is fought (`healthAfter` in `threats.ts`). All of it was lost until December 30, 2026, and against Act III bosses that wasted 61% of a careful bot's damage. Breaking one also swaps resistance, grants +1 Discard, and costs the play that broke it. Armored enemies skip stages/phases since their trait already caps hits.
+- **Stages and phases:** The player only ever sees one word for breaking either, **Stagger**, because “stage” and “phase” describe our rules and not what happens to the opponent. Every opponent has 3, except a run's first enemy, which has 2. A normal enemy's are notches on one bar, and a boss's are separate health bars that flip into an awakened phase on break. Three quarters of the damage left over from the hand that breaks one carries into the next, which always keeps at least a tenth of itself, so one hand breaks one stage (`healthAfter` in `threats.ts`). **The exception is a build's reward:** a hand worth three times a normal enemy's whole health (`OVERWHELMS`) fells it at once, until Omen II and in All In. All of it was lost until December 30, 2026, and against Act III bosses that wasted 61% of a careful bot's damage. Breaking one also swaps resistance, grants +1 Discard, and costs the play that broke it. Armored enemies skip stages/phases since their trait already caps hits.
 - **Threats (`threats.ts`):** Opponents telegraph their next move (take a marked card, steal $2, take a discard; bosses can also silence a Curio). Breaking a stage cancels a normal enemy's threat permanently, but **only delays a boss's threat once** (its hold tightens and it lands after the next play even if that breaks another phase). From Omen IV a broken phase doesn't delay it at all. **From Act II a boss answers every broken phase with its signature move**, announced as it turns over, and no later break puts that one off (`FURY_ACT`). **In Act III nothing is put off, and the last fifth of a stage holds** while the opponent's move still has a card to take (`standsGround`, `GRIT`). Playing that card, or the element that stops an ability, lets the stage fall. A boss there marks two cards, and discarding one only moves its eye to the next. This is what an opponent asks of a strong build, which breaks a stage with every hand and so never felt a move before December 31, 2026. It costs a Play at most once a stage, since nothing holds below that fifth, and nothing holds against the last Play. If there is nothing for the move to act on, it chooses another as usual. Heals cannot be delayed onto a fresh phase, so the boss picks another move. **Moves the player's own hand sets off always land** (Freeze, Thirst and Heat), because a hand strong enough to break a phase used to cancel the only penalty for playing it. Thirst can't heal a fresh phase, so on a break it discards the Held Face cards. Nothing threatens before the final play. An act's first enemy only threatens once (before play 1), from Act III onward. Enemies with [an ability of their own](Enemies.md#abilities) use that instead, in any act and from the first run on.
 - **Boss signature moves:** Each of the seven bosses opens with its own signature threat and returns to it every other turn (e.g., Stone Titan petrifies a held card, Blight Treant roots the lowest card, Forge Golem overheats a Curio, Blood Countess heals off held Face cards, Frostwarden discards matching held elements, Iron Bear mauls a repeated rank, Seraph strips a treatment). Every signature move must pressure one build, spare another, and have an in-hand answer.
 
@@ -81,7 +81,7 @@ New Run deals immediately until there is a second deck or an Omen to choose. Aft
 | --- | --- | --- |
 | **Shifting Table** | Nacre Deck | Played on it. Every opponent swaps its weakness and resistance after each play |
 | **Minimalist** | Carving Knife | 28 cards and 2 plays, which shows what a thin deck does |
-| **All In** | Swallow Tattoo | Every normal enemy has 2 stages, with the Tattoo |
+| **All In** | Swallow Tattoo | No hand breaks through a normal enemy, with the Tattoo |
 | **Alchemist's Gambit** | Alchemist's Mortar | The Mortar, and room for no other Curio |
 
 Six others were cut on December 30, 2026. What they lent was already open, belonged to an Omen, or was part of a build in `BUILDS`, and a build should never wait on a whole run being won. Add a challenge only with something of its own to open.
@@ -90,11 +90,11 @@ Six others were cut on December 30, 2026. What they lent was already open, belon
 
 Difficulty levels are **Omens** (`src/game/rules.ts`). They stack cumulatively, progress globally (not per deck), and unlock one by one on victory. All active Omens apply from the start of the run.
 
-1. **Guttering Candle:** From Act II, bosses allow 1 fewer discard.
-2. **Doubled Shadow:** Normal enemies have 2 stages, so none falls to a single hand.
+1. **Guttering Candle:** From Act II, a boss holds 1 Discard until the last Play, then gives it back.
+2. **Doubled Shadow:** A hand never staggers a normal enemy more than once, however strong it is.
 3. **Turned Coin:** From Act II, a staggered boss resists the element that scored most in the hand that broke it. If that was its Weakness, it becomes weak to what it used to resist. One color carries a build only so far, and the player can choose what to break a phase with. Two gentler rules were tried first: a new Weakness at random, and one set to the element Held least. Neither cost a careful bot anything.
-4. **Blood Moon:** From Act II, staggering a boss gives no Discard and no longer delays its move.
-5. **Bitter Tide:** Resisted cards subtract 0.5x instead of 0.25x, and a hand can fall to 0.25x instead of 0.5x.
+4. **Blood Moon:** From Act II, staggering a boss no longer delays its move.
+5. **Bitter Tide:** From Act II, resisted cards subtract 0.5x instead of 0.25x, and a hand can fall to 0.25x instead of 0.5x.
 6. **Iron Binding:** Some shop Curios are Bound and cannot be sold.
 
 **What each Omen opens.** The first win at an Omen opens one thing that answers the rule just beaten, and nothing else opens it. This is why a player would pick one. Rework this list with existing content, never with bonuses or cosmetics.
@@ -104,7 +104,7 @@ Difficulty levels are **Omens** (`src/game/rules.ts`). They stack cumulatively, 
 | I | Marginalia Deck | Higher hand levels make the hand you hold worth playing when Discards run short |
 | II | Enchanted Mirror | It doubles the Curio beside it |
 | III | Weather Vane | One Pure Discard makes it Weak again to the color it has hardened against |
-| IV | Wind-Up Tree | A Stagger pays nothing now, so the last Discard buys a Play |
+| IV | Wind-Up Tree | Nothing puts a boss's move off now, so the last Discard buys a Play |
 | V | Void Prism | Resisted cards cost more now, so each one feeds something |
 | VI | Reliquary Deck | Four Curios at most, so each is a commitment |
 
@@ -112,7 +112,7 @@ None of the four Curios belongs to a build in `BUILDS`, so every build can be fi
 
 **Difficulty belongs in Acts II and III.** Until December 30, 2026 the Candle also held in Act I and Omen III raised every Curio's price by $1. Both hurt most before there was a build, so higher Omens mostly ended runs early. Prefer a rule about how a later boss behaves over one that adds health or takes money.
 
-Each Omen should drop win rates by a steady step. Watch early losses as well as the win rate.
+**An Omen should add more close fights than losses.** The owner asked for this on January 1, 2027. Prefer a rule that stops a blowout or holds something back until the last Play over one that only takes something away. Watch early losses as well as the win rate.
 
 ## Progression and the Collection
 
@@ -191,7 +191,9 @@ In development, open `http://localhost:5173/?unlock-all` to test with everything
 
 The bot is for **relative comparisons**, not absolute player difficulty. It does not plan multi-turn discards, hold cards for future hands, or counter boss moves, so it undervalues economy, growth, and discard-driven Curios (use an AI player for those).
 
-**Current baseline, December 30, 2026** (400 paired seeds per row, ordered bot; each rate is good to about 5 points either way). It includes abilities for all seven families, traits on bosses only, damage that carries past a phase, the Omens as listed above, and [the first Curio](#the-first-curio), which this bot takes without looking at it. The Curios reworked on December 31 came after it and raised this bot's wins by about 6 points at Omen 0. The enemy reworks of the same day raised them by about 5 more: see [the balance notes](BalanceNotes.md).
+**Since January 1, 2027** every fight has stages and the Omens were reworked: [the balance notes](BalanceNotes.md) hold the current numbers by Omen. At Omen 0 the ordered bot wins as often as before (50% in 1,200 runs). Omens I to VI now read 45%, 46%, 43%, 43%, 33% and 36%.
+
+**Older baseline, December 30, 2026** (400 paired seeds per row, ordered bot; each rate is good to about 5 points either way). It includes abilities for all seven families, traits on bosses only, damage that carries past a phase, the Omens as listed above, and [the first Curio](#the-first-curio), which this bot takes without looking at it. The Curios reworked on December 31 came after it and raised this bot's wins by about 6 points at Omen 0. The enemy reworks of the same day raised them by about 5 more: see [the balance notes](BalanceNotes.md).
 
 | Vellum Deck at Omen | 0 | I | II | III | IV | V | VI |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |

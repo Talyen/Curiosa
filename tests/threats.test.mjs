@@ -101,6 +101,15 @@ test('only a hand worth three times its health breaks through a normal enemy, an
   assert.ok(after({}, 2700, true) > 600, 'one that stands its ground holds its stage');
 });
 
+test('Guttering Candle holds a Discard until the last play, from Act II', () => {
+  const left = (omen, act, turnsLeft) => {
+    const run = boss({ omen, turnsLeft, threat: undefined, enemyHp: 990 });
+    const at = { ...run, encounters: run.encounters.map((e) => ({ ...e, act })) };
+    return playCards(at, one(at)).run.discardsLeft - at.discardsLeft;
+  };
+  assert.deepEqual([left(1, 1, 2), left(1, 1, 3), left(1, 0, 2), left(0, 1, 2)], [1, 0, 0, 0]);
+});
+
 test('each threat is carried out after a hand that breaks nothing', () => {
   const after = (threat, more = {}) => playCards(boss({ threat, ...more }), one(boss(more)));
   assert.equal(after('steal').run.gold, 7);
@@ -159,12 +168,12 @@ test('a broken phase puts a boss off once, and then it acts whatever breaks', ()
   const stopped = playCards(normal, [normal.hand[0].id]);
   assert.ok(stopped.acted === null && !stopped.run.overdue && stopped.run.threat !== 'steal', 'a normal enemy is stopped for good');
 
-  for (const [act, acted, gained] of [[0, null, 1], [1, 'maul', 0]]) {
+  for (const [act, acted] of [[0, null], [1, 'maul']]) {
     const later = { ...run, omen: 4, encounters: run.encounters.map((e) => ({ ...e, act })) };
     const bloodMoon = playCards(later, [spare(later)]);
     // The first act's boss still owes the move it was kept from. The second's has made it, and turns over into another.
     assert.deepEqual([bloodMoon.broke, bloodMoon.acted, bloodMoon.run.overdue], [true, acted, true]);
-    assert.equal(bloodMoon.run.discardsLeft - later.discardsLeft, gained, 'from Act II a staggered boss gives no Discard');
+    assert.equal(bloodMoon.run.discardsLeft - later.discardsLeft, 1, 'a staggered boss still gives its Discard');
   }
   const bloodNormal = playCards({ ...normal, omen: 4 }, [normal.hand[0].id]);
   assert.equal(bloodNormal.acted, null, 'Blood Moon only changes bosses');

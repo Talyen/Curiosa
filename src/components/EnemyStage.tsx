@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { sfx } from '../audio';
 import { ELEMENTS } from '../game/data';
 import { DUEL_HEALTH } from '../game/events';
-import { abilityOf, bloodMoon, isReeling, phaseBounds, phaseIndexOf, stageMarks, stagesOf, stageTop, moveRule, threatRule, THREATS } from '../game/threats';
+import { abilityOf, isReeling, phaseBounds, phaseIndexOf, stageMarks, stagesOf, stageTop, moveRule, threatRule, THREATS } from '../game/threats';
 import { TRAITS } from '../game/traits';
 import type { ArcanaCard, ElementType, Enemy, HandKind, Relic, ThreatId } from '../game/types';
 import { ElementSvg } from './FantasyArt';
@@ -121,7 +121,6 @@ interface EnemyStageProps {
   fed?: boolean;
   /** The Sentinel's blades, and those the chosen cards would leave her. */
   blades?: { held: ElementType[]; after: ElementType[] };
-  omen?: number;
   /** Whether a boss's song shows its words. */
   lyrics?: boolean;
   /** Out of sight, to prepare the effects. It arrives without a sound. */
@@ -168,7 +167,6 @@ export function EnemyStage({
   pleased = false,
   fed = false,
   blades,
-  omen = 0,
   lyrics = false,
   rehearsing = false,
   lastStand = false,
@@ -592,7 +590,7 @@ export function EnemyStage({
           <span>{damage}</span>
           {impactTag && (
             <span className="enemy-impact-tag">
-              {impactTag === 'Broken' ? (bloodMoon(enemy, omen) || !prefersReducedMotion() ? 'Staggered' : 'Staggered. +1 Discard') : impactTag}
+              {impactTag === 'Broken' ? (prefersReducedMotion() ? 'Staggered. +1 Discard' : 'Staggered') : impactTag}
             </span>
           )}
         </div>

@@ -4,6 +4,38 @@ What past changes did to the bot's results. [The run design](RunStructure.md#bal
 
 Each entry was measured on the rules of its day, so compare the two numbers inside an entry and not one entry with another. “Plain” and “ordered” are the bot without `--careful`.
 
+**Closer fights, January 1, 2027** (everything unlocked, paired, `--tension`). The owner asked for fewer blowouts either way, except for a great build. The careful bot won 73% of normal fights with two or more Plays to spare. Now every enemy has 3 stages (a run's first has 2), three quarters of a hit's excess carries on instead of half, and a hand worth three times a normal enemy's health still fells it at once. Close means won on the last Play, or lost with under a quarter of its health to go.
+
+| Omen 0, Vellum | Careful before | Careful after | Ordered before | Ordered after |
+| --- | ---: | ---: | ---: | ---: |
+| Wins | 90% | 87% | 53% | 48% |
+| Normal fights won easily | 73% | 29% | 61% | 20% |
+| Normal fights close | 5% | 13% | 12% | 24% |
+| Bosses beaten easily | 22% | 4% | 16% | 2% |
+| Bosses close | 18% | 21% | 28% | 36% |
+| Bosses lost by far | 1% | 1% | 7% | 8% |
+
+Before is 200 runs and after is 400. In 1,200 runs each, the ordered bot won 50% both times, Porcelain 54% then 55%, and Lodestone 53% then 55%.
+
+- **Letting the excess break stage after stage changed nothing.** Hits are so large that 71 to 76% of normal fights stayed easy. What counts is how much a hand must be worth to break through.
+- **No way through at all** left 10% easy for the careful bot, but took the reward from a great build. Three times full health keeps it.
+- **Half carrying on, with 3 stages,** won 83% and 45%. Three quarters gave back most of that and lost little closeness.
+- **A Discard on every last Play** added 1 to 4 points of wins and little else, so it became part of the first Omen instead.
+- **15 or 25% more health at every Omen** made more fights close, but moved losses into Act I.
+
+**Omens that add close fights, January 1, 2027** (Vellum, paired). Guttering Candle gives its Discard back for the last Play, Doubled Shadow stops the breakthrough, Blood Moon no longer keeps the Discard, and Bitter Tide waits for Act II.
+
+| Omen VI | Careful before | Careful after | Ordered before | Ordered after |
+| --- | ---: | ---: | ---: | ---: |
+| Wins | 72% | 80% | 22% | 36% |
+| Normal fights close | 8% | 17% | 16% | 26% |
+| Bosses close | 22% | 28% | 31% | 37% |
+| Bosses lost by far | 3% | 2% | 18% | 11% |
+| Runs ended by the first boss | 3% | 2% | 19% | 9% |
+
+- Bitter Tide in every act won 32% at VI for the ordered bot, and its first boss ended 17% of runs.
+- Omens I to IV now cost the careful bot 4 points between them. If higher Omens feel too gentle, look at a boss's later behavior before its health.
+
 **Carrying all of a hit past a stagger was not kept, January 1, 2027** (everything unlocked, paired, ordered bot). It would have saved a sentence, but softening big hits is what keeps a boss from being killed in one. Half still carries.
 
 | | Half, kept | All |

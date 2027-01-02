@@ -10,7 +10,7 @@ import {
   reviseFight, SALTS_OF,
 } from './reagents.ts';
 import { createRng, generateSeed, normalizeSeed, seedAttunement, seedToState } from './rng.ts';
-import { fightRules, runRules } from './rules.ts';
+import { candleHolds, fightRules, runRules } from './rules.ts';
 import { abilityOf, ANGEL_STEPS, bloodMoon, coinTurned, BLOOM_SHARE, BELLY, CAGE_LEAVES, CALLS, RUBBLE_MAX, DUEL_RANKS, ABOARD, FURY_ACT, GRIT_ACT, gritMark, SNOWED, TANGLED, fitStages, healthAfter, HOOK_PLAYS, NETTED, PADLOCKS, SAWN_FROM, TOLL, WEB_MAX, phaseIndexOf, REGROW_SHARE, RISE_SHARE, ROOT_SHARE, THIRST_SHARE, STEAL_GOLD, stageFloor, stageTop, THREAT_LIST, THREATS } from './threats.ts';
 import { damageDealt, hasTrait, isFaceCard, mendingHeal } from './traits.ts';
 import { COPPER_GOLD, elementsOf, hasElement } from './treatments.ts';
@@ -1216,7 +1216,7 @@ export function playCards(run: RunState, ids: string[], explicitRandom?: () => n
     ...next,
     enemyHp: hpAfter + healed,
     turnsLeft,
-    discardsLeft: next.discardsLeft + Number(broke && !bloodMoon(enemy, run.omen)),
+    discardsLeft: next.discardsLeft + Number(broke) + Number(!isLethal && turnsLeft === 1 && candleHolds(enemy, run.omen)),
     weakHits: (run.weakHits ?? 0) + score.weakHits,
     gold: run.gold + score.goldEarned,
     runStats: {
