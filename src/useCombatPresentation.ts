@@ -95,6 +95,8 @@ interface CombatPresentationOptions {
   setLeaving: (leaving: boolean) => void;
   onClearTableControls: () => void;
   onClearSelection: () => void;
+  /** New cards have come for those discarded. */
+  onRefilled: (settled: RunState) => void;
   onClearApplying: () => void;
   onFightSettled: (result: {
     settled: RunState;
@@ -127,6 +129,7 @@ export function useCombatPresentation({
   setLeaving,
   onClearTableControls,
   onClearSelection,
+  onRefilled,
   onClearApplying,
   onFightSettled,
 }: CombatPresentationOptions) {
@@ -173,6 +176,8 @@ export function useCombatPresentation({
   const selectedCards = useMemo(() => hand.filter((c) => selectedIds.includes(c.id)), [hand, selectedIds]);
   const isAnimating = Boolean(casting || reagentAct || discardingIds.length);
   const isBusy = Boolean(leaving || isAnimating);
+  /** Only a discard is on its way out, so the cards that stay can already be chosen for the next hand. */
+  const isClearing = Boolean(discardingIds.length && !leaving && !casting && !Object.keys(reagentAct?.fx ?? {}).length);
 
   const settle = () => {
     clearTimers();
@@ -657,6 +662,7 @@ export function useCombatPresentation({
           setDiscardingIds([]);
           setReagentAct(null);
           setEarned(0);
+          onRefilled(settled);
           showRun(settled);
         });
       });
@@ -747,6 +753,7 @@ export function useCombatPresentation({
     earned,
     hurried,
     isBusy,
+    isClearing,
     affinitiesOf,
     settle,
     clearTimers,

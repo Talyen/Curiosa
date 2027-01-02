@@ -87,6 +87,8 @@ interface PokerTableProps {
   boundCurios?: string[];
   selectedIds: string[];
   discardingIds: string[];
+  /** Only a discard is on its way out, so the cards that stay can already be chosen. */
+  clearing?: boolean;
   turnsLeft: number;
   discardsLeft: number;
   /** What the fight began with, if some may be spent. */
@@ -201,6 +203,7 @@ export function PokerTable({
   boundCurios = [],
   selectedIds,
   discardingIds,
+  clearing = false,
   turnsLeft,
   discardsLeft,
   enemy,
@@ -406,6 +409,7 @@ export function PokerTable({
   }, [pattern]);
 
   const isAnimating = casting !== null || discardingIds.length > 0 || cardFx !== null;
+  const canChoose = (id: string) => (!isAnimating || clearing) && !discardingIds.includes(id);
   const arena = useRef<HTMLDivElement>(null);
   useClaimedTouch(arena, '[data-curio], .card-fan .p-card');
   useNudge(arena, '.card-fan [data-card]', 'rise', nudge === 'hand' && !isAnimating, true);
@@ -435,7 +439,7 @@ export function PokerTable({
       onHurry();
       return;
     }
-    if (event.defaultPrevented || isAnimating || event.repeat || event.ctrlKey || event.altKey || event.metaKey ||
+    if (event.defaultPrevented || (isAnimating && !(clearing && /^[1-9]$/.test(event.key))) || event.repeat || event.ctrlKey || event.altKey || event.metaKey ||
         topDialog()) return;
     const target = event.target as HTMLElement | null;
     if (target && target.matches('input, textarea, select')) return;
@@ -450,7 +454,7 @@ export function PokerTable({
     }
     if (/^[1-9]$/.test(event.key)) {
       const card = hand[Number(event.key) - 1];
-      if (card) {
+      if (card && canChoose(card.id)) {
         if (target?.closest('button') && !target.closest('.card-fan')) target.blur();
         onToggleCard(card.id);
       }
@@ -886,20 +890,20 @@ export function PokerTable({
                 requestAnimationFrame(() => handNodeMap.current.get(cardId)?.focus());
               }}
               onPointerDown={event => {
-                if (isAnimating || !event.isPrimary || event.button !== 0) return;
+                if (!event.isPrimary || event.button !== 0) return;
                 const start = (event.target as Element).closest<HTMLElement>('[data-card]')?.dataset.card;
-                if (!start) return;
+                if (!start || !canChoose(start)) return;
                 sweep.current = {
                   pointer: event.pointerId, start, x: event.clientX, y: event.clientY,
                   selecting: !selectedIds.includes(start), visited: new Set(),
                   selected: new Set(selectedIds),
                 };
                 // A chosen card is picked up to be moved, if it can be.
-                if (selectedIds.includes(start) && onMoveCard && !reagent && ailmentOf(start) !== 'frozen') carry.press(start, seatNode(start), event);
+                if (!isAnimating && selectedIds.includes(start) && onMoveCard && !reagent && ailmentOf(start) !== 'frozen') carry.press(start, seatNode(start), event);
               }}
               onPointerMove={event => {
                 const drag = sweep.current;
-                if (!drag || isAnimating || drag.pointer !== event.pointerId) return;
+                if (!drag || (isAnimating && !clearing) || drag.pointer !== event.pointerId) return;
                 if (!event.buttons) {
                   sweep.current = null;
                   carry.drop(speedScale);
@@ -969,7 +973,7 @@ export function PokerTable({
                   )?.closest<HTMLElement>('[data-card]');
                   const id = target?.dataset.card;
                   if (!target || !id || !event.currentTarget.contains(target) ||
-                      drag.visited.has(id) || id === drag.start) continue;
+                      drag.visited.has(id) || id === drag.start || !canChoose(id)) continue;
                   if (!drag.visited.size) {
                     dismissAllTooltips();
                     event.currentTarget.setPointerCapture(event.pointerId);
@@ -1042,7 +1046,7 @@ export function PokerTable({
                   isTugged: !casting && !reagent && tugged.includes(card.id),
                   isIneligible: isCardIneligible(card),
                   fx: cardFx?.[card.id] ?? (casting ? undefined : landing?.[card.id]),
-                  disabled: isAnimating,
+                  disabled: !canChoose(card.id),
                   tooltip: cardTooltip,
                   onTooltipOpenChange: (isOpen: boolean) =>
                     setOpenCardTipId((prev) => (isOpen ? card.id : prev === card.id ? null : prev)),

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { RELIC_POOL } from '../src/game/data.ts';
 import { BOSS_FAMILIES, ROSTER } from '../src/game/enemies.ts';
-import { ailingIds, aimedAt, applyFromSatchel, canLeave, discardCards, enemyOf, openShop, openLock, playCards, scoreCards, startFight, startRun, turningAhead } from '../src/game/run.ts';
+import { ailingIds, aimedAt, applyFromSatchel, canLeave, discardCards, enemyOf, openShop, openLock, playCards, scoreCards, startFight, startRun, stillPicked, turningAhead } from '../src/game/run.ts';
 import { abilityOf, THREAT_LIST, WEB_MAX } from '../src/game/threats.ts';
 import { loadRun, saveRun } from '../src/storage.ts';
 import { unlocked } from './run-fixtures.mjs';
@@ -820,6 +820,15 @@ test('the charmed card goes with the next hand and can’t be discarded', () => 
   const next = play(run, charmed, other);
   assert.equal(next.acted, 'gaze');
   assert.ok(next.run.ailing.ids.length === 1 && next.run.ailing.ids[0] !== charmed);
+});
+
+test('cards picked while a discard leaves stay picked, unless they have gone or been caught', () => {
+  const run = plain(meet('lapis-cobra'));
+  const [charmed] = run.ailing.ids;
+  const ids = run.hand.map((c) => c.id).filter((id) => id !== charmed);
+  assert.deepEqual(stillPicked(run, ['gone', charmed, ids[0], ids[1]]), ids.slice(0, 2));
+  assert.equal(stillPicked(run, ids).length, 4, 'the charmed card takes one of the five places');
+  assert.equal(stillPicked({ ...run, ailing: undefined }, run.hand.map((c) => c.id)).length, 5);
 });
 
 test('the orchid grows in the lowest card, and heals each time that card is Held', () => {

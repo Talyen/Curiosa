@@ -174,6 +174,11 @@ const SCENES = {
     await move('.card-fan > :nth-child(3)');
     await idle(900);
     await choose(2);
+    await press('.arcade-btn.is-discard');
+    // The next hand is begun while the last one is still leaving.
+    await press('.card-fan .p-card:enabled:not(.is-discarding)');
+    await idle(900);
+    await choose(2);
     await press('.arcade-btn.is-play');
     await scored();
   },

@@ -256,6 +256,12 @@ export const isUnder = (run: Pick<RunState, 'under' | 'discardsLeft'>) => Boolea
 export function canLeave(run: Pick<RunState, 'ailing' | 'hand'>, ids: string[]): boolean {
   return !stuckIds(run).some((id) => ids.includes(id));
 }
+/** What is left of these picks in a hand that has just changed: the cards still there and free, and no more than a hand holds. */
+export function stillPicked(run: Pick<RunState, 'ailing' | 'hand'>, ids: string[]): string[] {
+  const charmed = ailingIds(run, 'charmed');
+  const fast = [...stuckIds(run), ...charmed];
+  return ids.filter((id) => run.hand.some((c) => c.id === id) && !fast.includes(id)).slice(0, 5 - charmed.length);
+}
 /** The cards these would drag out of the hand with them, being tied to one of them. */
 export function draggedBy(run: Pick<RunState, 'ailing' | 'hand'>, ids: string[]): string[] {
   const tied = run.ailing && TIES.includes(run.ailing.kind) ? ailingIds(run, run.ailing.kind) : [];

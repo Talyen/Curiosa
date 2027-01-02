@@ -50,6 +50,7 @@ import {
   buyReagent,
   buySpecimen,
   canLeave,
+  stillPicked,
   bladesAfter,
   heedsCall,
   isUnder,
@@ -327,6 +328,7 @@ export function App() {
     setLeaving,
     onClearTableControls: clearTableControls,
     onClearSelection: () => setSelectedIds([]),
+    onRefilled: (settled) => setSelectedIds((prev) => stillPicked(settled, prev)),
     onClearApplying: () => setApplying(null),
     onFightSettled: ({ settled, payout, newShelf: shelfNote }) => {
       if (settled.phase !== 'playing') closeRunSheets();
@@ -704,7 +706,7 @@ export function App() {
   pickedIdsRef.current = pickedIds;
 
   const handleToggleCard = (id: string) => {
-    if (!run || isBusy) return;
+    if (!run || (isBusy && !combat.isClearing) || combat.discardingIds.includes(id)) return;
     const satchelId = applying === null ? undefined : run.satchel[applying];
     if (charmed.includes(id)) return;
     const limit = satchelId ? REAGENTS[satchelId].targets : 5 - charmed.length;
@@ -963,6 +965,7 @@ export function App() {
             boundCurios={run.boundCurios ?? []}
             selectedIds={selectedIds}
             discardingIds={combat.discardingIds}
+            clearing={combat.isClearing}
             // A play or a discard is spent the moment it is committed, not once its cards have cleared.
             turnsLeft={run.turnsLeft - (combat.casting ? 1 : 0)}
             discardsLeft={run.discardsLeft - (combat.discardingIds.length ? 1 : 0)}

@@ -119,7 +119,7 @@ export function HowToPlay({
   };
   const combat = useCombatPresentation({
     run, baseHand: run.hand, arrange: (cards) => cards, selectedIds, applying: null, beginner: true, speedScale: pace, leaving: false, profileRef, commit,
-    showRun: setRun, setLeaving: nothing, onClearTableControls: () => setSelectedIds([]), onClearSelection: () => setSelectedIds([]),
+    showRun: setRun, setLeaving: nothing, onClearTableControls: () => setSelectedIds([]), onClearSelection: () => setSelectedIds([]), onRefilled: nothing,
     onClearApplying: nothing, onFightSettled: ({ settled }) => setRun(settled),
   });
   // Leaving in the middle of a count ends it.

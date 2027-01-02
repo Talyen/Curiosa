@@ -10,6 +10,7 @@ export {
   bitterAhead,
   canLeave,
   canPlay,
+  stillPicked,
   stuckIds,
   boundIds,
   draggedBy,
