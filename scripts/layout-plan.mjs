@@ -13,6 +13,7 @@ const routes = [
   ['ShopPanel.tsx ShopBoss.tsx shop.css', 'shop shop_few bench first_shop crate crate_long'],
   ['CrateRoom.tsx crate-room.css', 'crate crate_long'],
   ['OpeningRoom.tsx opening.css', 'opening opening_two setup_first'],
+  ['KeeperPainting.tsx keepers.css', 'shop first_shop opening'],
   ['ReagentBench.tsx reagent-bench.css', 'shop bench'],
   ['ShopArt.tsx', 'shop first_shop crate fight'],
   ['EventPanel.tsx EventArt.tsx event.css', 'furnace tailor library collector salt alchemist dice duelist trophy'],
@@ -41,6 +42,7 @@ consumers.set('src/styles/end-screen.css', ['end', 'end_many', 'end_mixed', 'los
 consumers.set('src/findPieces.ts', ['collection', 'first']);
 consumers.set('src/collectionSets.ts', ['collection', 'first']);
 consumers.set('src/styles/deck.css', ['fight', 'deck']);
+consumers.set('src/keepers.ts', ['shop', 'first_shop', 'opening']);
 consumers.set('src/useShopDrag.ts', ['shop', 'shop_few', 'first_shop', 'crate', 'crate_long']);
 
 export function changedFiles(root = fileURLToPath(new URL('../', import.meta.url))) {

@@ -29,7 +29,8 @@ import { ShopBoss } from './ShopBoss';
 import { Tooltip } from './Tooltip';
 import { CrateArt } from './ShopArt';
 import { CrateRoom, type CrateThing } from './CrateRoom';
-import shopkeeperArt from '../assets/shop/shopkeeper.webp';
+import { tellKeeper } from '../keeper';
+import { KeeperPainting } from './KeeperPainting';
 import { crateRoom } from '../rooms';
 import { Meanings, TooltipText } from './TooltipText';
 import './shop.css';
@@ -363,6 +364,7 @@ export function ShopPanel({
   const refuse = (what: Element | null | undefined, why: Full | null = null) => {
     sfx.refuse();
     haptic.refuse();
+    tellKeeper('refuse');
     shake(what);
     window.clearTimeout(refusing.current);
     setRefusal(why);
@@ -430,6 +432,7 @@ export function ShopPanel({
       return false;
     }
     drag.accept();
+    tellKeeper('buy');
     setRefusal(null);
     shut();
     focusNextControl();
@@ -507,6 +510,7 @@ export function ShopPanel({
       sold.current = thing;
     }
     drag.accept();
+    tellKeeper('sell');
     setRefusal(null);
     shut();
     take();
@@ -617,7 +621,7 @@ export function ShopPanel({
       </header>
 
       <img className="shop-back" src={crateRoom} alt="" decoding="sync" draggable={false} />
-      <img className="shop-keeper-art" src={shopkeeperArt} alt="" decoding="sync" draggable={false} />
+      <KeeperPainting className="shop-keeper-art" />
       <div className="shop-display" data-bare={counter ? undefined : ''}
         style={{ '--across': shopRelics.length, '--small': Math.max(1, counter) } as CSSProperties}>
         <div className="goods">
@@ -704,6 +708,7 @@ export function ShopPanel({
               if (gold < rerollCost) return refuse(event.currentTarget);
               shut();
               sfx.tag();
+              tellKeeper('reroll');
               tugged(event.currentTarget.querySelector('.reroll-tag'));
               sweepGoods('.shop-offer:enabled:not(.crate)');
               onRerollShop();

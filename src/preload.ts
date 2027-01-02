@@ -37,7 +37,9 @@ const setupByKey = import.meta.glob<string>('./assets/setup/*.webp', { eager: tr
 const tomeByKey = import.meta.glob<string>('./assets/tomes/*.webp', { eager: true, query: '?url', import: 'default' });
 const reagentByKey = import.meta.glob<string>('./assets/reagents/*.webp', { eager: true, query: '?url', import: 'default' });
 const eventByKey = import.meta.glob<string>('./assets/events/*.webp', { eager: true, query: '?url', import: 'default' });
-const shopByKey = import.meta.glob<string>('./assets/shop/*.webp', { eager: true, query: '?url', import: 'default' });
+export const keeperByKey = import.meta.glob<string>('./assets/keepers/*.webp', { eager: true, query: '?url', import: 'default' });
+/** The shopkeeper's whole painting stays behind: only his layers are shown, and his room is made from it. */
+const shopByKey = import.meta.glob<string>(['./assets/shop/*.webp', '!./assets/shop/shopkeeper.webp'], { eager: true, query: '?url', import: 'default' });
 /** The layers of each boss that moves, cut from its painting by scripts/boss-layers.py. */
 export const bossByKey = import.meta.glob<string>('./assets/bosses/*.webp', { eager: true, query: '?url', import: 'default' });
 const bossSharedArt: string[] = [];
@@ -109,7 +111,7 @@ const curioUrls = Object.values(curioByKey);
 const tomeUrls = Object.values(tomeByKey);
 const reagentUrls = Object.values(reagentByKey);
 const eventUrls = Object.values(eventByKey);
-const shopUrls = [...Object.values(shopByKey), crateRoom];
+const shopUrls = [...Object.values(shopByKey), ...Object.values(keeperByKey), crateRoom];
 const enemyUrls = Object.values(enemyByKey);
 
 /** The strip of painting behind a collection's name. */

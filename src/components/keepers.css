@@ -1,0 +1,54 @@
+@layer app {
+/* A shopkeeper's painting in layers, measured in its own 1600 by 1200. `--unit` is one of those pixels. */
+.keeper-painting { aspect-ratio: 4 / 3; container-type: inline-size }
+.keeper-scene { --unit: 0.0625cqw; --sine: cubic-bezier(0.37, 0, 0.63, 1); position: absolute; inset: 0 }
+.keeper-scene span { position: absolute; inset: 0; display: block }
+.keeper-scene img { position: absolute; max-width: none }
+.keeper-look { transition: rotate 420ms var(--ease-glide), scale 420ms var(--ease-glide) }
+
+/* Light and dust. Light fades and swells, dust fades in, drifts up and fades out. */
+.keeper-scene i { position: absolute; display: block; border-radius: 50% }
+.keeper-mote { background: radial-gradient(closest-side, var(--gold-pale), rgb(var(--gold-rgb) / 0.4) 45%, transparent); opacity: 0; animation: keeperMote 12s linear infinite }
+@keyframes keeperMote {
+  0% { transform: none; opacity: 0; animation-timing-function: ease-in-out }
+  25% { opacity: 0.75 }
+  50% { transform: translate(var(--drift), calc(var(--rise) * 0.5)); opacity: 0.35; animation-timing-function: ease-in-out }
+  75% { opacity: 0.7 }
+  100% { transform: translate(calc(var(--drift) * 0.3), var(--rise)); opacity: 0 }
+}
+
+/* The Magpie breathes and now and then tips his head. His lamp flickers. */
+.is-magpie-breath { animation: magpieBreath 3.6s var(--sine) infinite alternate }
+@keyframes magpieBreath { from { transform: scale(1, 0.998) } to { transform: scale(1.003, 1.005) } }
+.is-magpie-head { animation: magpieHead 13s linear infinite }
+@keyframes magpieHead {
+  0%, 30%, 100% { transform: none; animation-timing-function: ease-in-out }
+  36%, 58% { transform: rotate(-1.3deg); animation-timing-function: ease-in-out }
+  65%, 84% { transform: rotate(0.9deg); animation-timing-function: ease-in-out }
+  91% { transform: none; animation-timing-function: ease-in-out }
+}
+.is-magpie-flame { animation: magpieFlame 1.7s var(--sine) infinite alternate }
+@keyframes magpieFlame { 0% { transform: scale(0.96, 0.92) rotate(-2deg) } 40% { transform: scale(1.03, 1.1) rotate(1.5deg) } 70% { transform: scale(0.98, 0.98) rotate(-1deg) } 100% { transform: scale(1.04, 1.14) rotate(2.5deg) } }
+
+/* The light on him: uneven for the lamp, slow as passing cloud for the window behind. */
+.is-magpie-lamp { animation: magpieLamp 5.3s linear infinite }
+@keyframes magpieLamp { 0%, 100% { opacity: 0.62 } 9% { opacity: 0.95 } 17% { opacity: 0.5 } 24% { opacity: 0.85 } 41% { opacity: 1 } 49% { opacity: 0.38 } 55% { opacity: 0.8 } 68% { opacity: 0.55 } 79% { opacity: 1 } 88% { opacity: 0.45 } }
+.is-magpie-window { animation: magpieWindow 7s var(--sine) infinite alternate }
+@keyframes magpieWindow { from { opacity: 0.1 } to { opacity: 1 } }
+
+/* He blinks once, then a while later twice. Both eyes keep one time. */
+.is-magpie-raised, .is-magpie-lid { transform: translateY(-7.5%) }
+.is-magpie-lid { animation: magpieLid 8.4s linear infinite }
+@keyframes magpieLid {
+  0%, 27%, 30.4%, 72%, 74.6%, 76%, 79%, 100% { transform: translateY(-7.5%); animation-timing-function: ease-in }
+  28.3%, 28.9%, 73.1%, 77.1%, 77.6% { transform: none; animation-timing-function: ease-out }
+}
+.is-magpie-shut { opacity: 0; animation: magpieShut 8.4s linear infinite }
+@keyframes magpieShut { 0%, 27.8%, 29.5%, 72.6%, 73.8%, 76.6%, 78.2%, 100% { opacity: 0 } 28.2%, 29.1%, 73%, 73.4%, 77%, 77.8% { opacity: 1 } }
+
+.is-magpie-sheen { opacity: 0; animation: magpieSheen 7.5s linear infinite }
+@keyframes magpieSheen { 0%, 22%, 100% { opacity: 0; animation-timing-function: ease-in-out } 9%, 12% { opacity: 0.95; animation-timing-function: ease-in-out } }
+
+@media (prefers-reduced-motion: reduce) { .keeper-scene span, .keeper-scene i { animation: none } }
+[data-reduced-motion=true] :is(.keeper-scene span, .keeper-scene i) { animation: none }
+}

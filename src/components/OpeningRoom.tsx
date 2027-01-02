@@ -1,12 +1,13 @@
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import shopkeeperArt from '../assets/shop/shopkeeper.webp';
 import { sfx } from '../audio';
 import { deckWaits } from '../deal';
 import { RELIC_POOL } from '../game/data';
 import { haptic } from '../haptics';
+import { tellKeeper } from '../keeper';
 import { ARRIVE, GLIDE, prefersReducedMotion, released } from '../motion';
 import { crateRoom } from '../rooms';
 import { CurioArt } from './CurioArt';
+import { KeeperPainting } from './KeeperPainting';
 import { extractGlossary, RichEffectText } from './RichEffectText';
 import { Tooltip } from './Tooltip';
 import { Meanings, TooltipText } from './TooltipText';
@@ -70,6 +71,7 @@ export function OpeningRoom({ offers, keeps, pace, onKeep }: {
     haptic.press();
     sfx.goods(next.length > chosen.length);
     if (next.length < keeps) return;
+    tellKeeper('buy');
     if (prefersReducedMotion()) return onKeep(next);
     room.current!.querySelectorAll('.opening-thing').forEach((thing, i) => {
       const picture = thing.querySelector('.opening-picture')!;
@@ -99,7 +101,7 @@ export function OpeningRoom({ offers, keeps, pace, onKeep }: {
     <section ref={room} className="opening-room" aria-labelledby="opening-name" data-done={done || undefined}
       style={{ '--beat': `${pace}ms` } as CSSProperties}>
       <img className="opening-back" src={crateRoom} alt="" aria-hidden="true" decoding="sync" draggable={false} />
-      <img className="opening-keeper" src={shopkeeperArt} alt="" aria-hidden="true" decoding="sync" draggable={false} />
+      <KeeperPainting className="opening-keeper" />
       <div className="opening-offer">
         <h1 className="opening-name" id="opening-name">{keeps > 1 ? 'The First Two Are Free' : 'The First One Is Free'}</h1>
         <div className="opening-things" role="group" aria-label={keeps > 1 ? 'Keep two Curios' : 'Keep one Curio'}>
