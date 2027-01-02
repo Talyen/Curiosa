@@ -3,7 +3,7 @@ import { sfx } from '../audio';
 import { growthOf } from '../climb';
 import { ELEMENTS } from '../game/data';
 import { haptic } from '../haptics';
-import { prefersReducedMotion, released } from '../motion';
+import { GLIDE, prefersReducedMotion, released } from '../motion';
 import { ElementSvg } from './FantasyArt';
 import type { CastingState, LiveScoreDisplay } from './PokerTable';
 import { RollingNumber } from './RollingNumber';
@@ -135,6 +135,21 @@ export function ScoreEquation({ casting, score, speedScale, pace }: {
     // The hand's name gives way as they grow.
     name.style.translate = stacked ? `0 ${(1 - size) * em}px` : `${((1 - size) * wide) / 2}px 0`;
   }, [score.power, score.mult, showElement]);
+  // The affinity's mark makes the row wider. What was already there slides over for it.
+  const apart = score.elementalMult !== 1 && casting.phase === 'elemental';
+  useLayoutEffect(() => {
+    const el = math.current;
+    const mark = el?.querySelector<HTMLElement>('.eq-element');
+    if (!el || !mark || !apart || prefersReducedMotion()) return;
+    const name = el.previousElementSibling as HTMLElement;
+    const stacked = name.offsetTop + name.offsetHeight <= el.offsetTop;
+    const by = (mark.offsetWidth + parseFloat(getComputedStyle(el).columnGap)) / 2;
+    const sliding = released((stacked ? el : el.parentElement!).animate(
+      [{ transform: `translateX(${by}px)` }, { transform: 'none' }], { duration: 240 * speedScale, easing: GLIDE }));
+    return () => sliding.cancel();
+    // Once, as the mark comes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [apart]);
   // Only the two numbers climb. What they come to is told once, as the count closes, so nobody knows before the hit is on its way.
   const total = casting.burstDamage ?? 0;
 

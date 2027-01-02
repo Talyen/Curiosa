@@ -478,12 +478,7 @@ export function PokerTable({
     window.addEventListener('keydown', listener);
     return () => window.removeEventListener('keydown', listener);
   }, [rehearsing]);
-  // Keep last hand name during fade-out so text never blinks blank before fading
-  const lastHandNameRef = useRef<string>('');
   const handSection = useRef<HTMLDivElement>(null);
-  if (preview && !casting) {
-    lastHandNameRef.current = preview.patternName;
-  }
 
   // Picking up a single changed card is how you read what was done to it.
   const effects = treatmentEffects(relics, padlocks?.ids.length ? padlocks.ids : hushedId);
@@ -864,7 +859,7 @@ export function PokerTable({
                     </span>
                   )}
                 </>
-              ) : <RichEffectText text={lastHandNameRef.current || '\u00A0'} />}
+              ) : '\u00A0'}
             </div>
           )}
         </div>
