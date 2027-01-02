@@ -1119,7 +1119,7 @@ export function App() {
             onUndo={() => shopMove(takeBack(run))}
             maxCurios={rules.maxCurios}
             maxSatchel={rules.satchelSize}
-            boss={run.encounters[run.encounterIndex + 1]?.isBoss ? run.encounters[run.encounterIndex + 1]! : null}
+            next={run.encounters[run.encounterIndex + 1] ?? null}
             onInspectBoss={() => openSheet({ kind: 'runInfo' }, true)}
             bounty={bounty}
             onBuyRelic={(id) => shopMove(buyCurio(run, id))}

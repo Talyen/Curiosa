@@ -78,8 +78,8 @@ interface ShopPanelProps {
   jarPrice: (slot: number) => number;
   maxCurios: number;
   maxSatchel: number;
-  /** The boss, when it is the next fight. It waits across the table while the player shops for it. */
-  boss: Enemy | null;
+  /** Whoever is fought next. The way forward names them, and a boss waits across the table as well. */
+  next: Enemy | null;
   onInspectBoss: () => void;
   bounty: Bounty | null;
   /** What a shelf that has just opened sells. */
@@ -194,7 +194,7 @@ export function ShopPanel({
   jarPrice,
   maxCurios,
   maxSatchel,
-  boss,
+  next,
   onInspectBoss,
   bounty,
   newShelf,
@@ -249,6 +249,7 @@ export function ShopPanel({
   useClaimedTouch(shop, '.shop-offer, .satchel-slot, [data-curio]');
   const drag = useShopDrag(shop, [gold, relics, satchel, shopRelics, shrineOffers, apothecary, specimen, crate]);
   const opener = useRef<HTMLButtonElement | null>(null);
+  const boss = next?.isBoss ? next : null;
   const carried = typeof open === 'number' ? satchel[open] : undefined;
   const using = carried && REAGENTS[carried];
   /** One just used, while what it did is still being shown. The run has already moved on. */
@@ -763,7 +764,7 @@ export function ShopPanel({
       </div>
 
       <button type="button" className="shop-next" disabled={crateOpen} onClick={onNextEncounter}>
-        {boss ? `Face the ${boss.name.replace(/^The /, '')}` : 'Next Fight'}
+        {next ? `Face the ${next.name.replace(/^The /, '')}` : 'Next Fight'}
       </button>
     </section>
   );
