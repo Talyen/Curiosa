@@ -4,6 +4,8 @@
 .keeper-scene { --unit: 0.0625cqw; --sine: cubic-bezier(0.37, 0, 0.63, 1); position: absolute; inset: 0 }
 .keeper-scene span { position: absolute; inset: 0; display: block }
 .keeper-scene img { position: absolute; max-width: none }
+/* A piece that has a transform at rest is not laid out again each time it starts or stops moving. */
+.keeper-look, .keeper-scene [data-acts] { transform: scale(1) }
 .keeper-look { transition: rotate 420ms var(--ease-glide), scale 420ms var(--ease-glide) }
 
 /* Light and dust. Light fades and swells, dust fades in, drifts up and fades out. */

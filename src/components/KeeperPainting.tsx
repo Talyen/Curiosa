@@ -81,11 +81,13 @@ export const KeeperPainting = memo(function KeeperPainting({ className }: { clas
     };
     const hush = keeperHears((cue) => {
       const unit = host.clientWidth / 1600;
-      for (const { el, acts } of acting) {
+      // Every place is read before anything moves, or the browser would lay the shop out again for each piece.
+      const answers = acting.flatMap(({ el, acts }) => {
         const act = acts[cue];
-        if (!act) continue;
+        return act ? [{ el, act, from: getComputedStyle(el).transform }] : [];
+      });
+      for (const { el, act, from } of answers) {
         // A new answer takes over from the last, from wherever that had got to.
-        const from = getComputedStyle(el).transform;
         el.getAnimations().forEach((a) => a.cancel());
         const frames = moves(act, unit);
         if (from !== 'none' && !act.late) frames[0]!.transform = from;
